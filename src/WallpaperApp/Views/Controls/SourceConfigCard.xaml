@@ -1,0 +1,102 @@
+<UserControl x:Class="WallpaperApp.Views.Controls.SourceConfigCard"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:models="clr-namespace:WallpaperApp.Models"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d" d:DesignHeight="340" d:DesignWidth="760">
+    <Border Style="{StaticResource CardStyle}" Padding="14,10" Margin="0,6,0,10">
+        <StackPanel>
+            <!-- 壁纸来源 -->
+            <Grid Margin="0,4,0,6">
+                <TextBlock Text="壁纸来源" Style="{StaticResource RowDescStyle}" VerticalAlignment="Center" />
+                <ComboBox x:Name="SourceCombo" HorizontalAlignment="Right" MinWidth="170"
+                          Style="{StaticResource FluentComboBoxStyle}"
+                          ItemsSource="{Binding SourceKinds, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                          SelectedValuePath="Value" DisplayMemberPath="Label"
+                          SelectedValue="{Binding Kind, Mode=TwoWay}"
+                          SelectionChanged="SourceCombo_SelectionChanged" />
+            </Grid>
+
+            <!-- Wallhaven 专属字段 -->
+            <StackPanel x:Name="WallhavenFields">
+                <!-- API 密钥 -->
+                <StackPanel Margin="0,8,0,0">
+                    <TextBlock Text="API 密钥" Style="{StaticResource RowTitleStyle}" FontSize="12.5" Margin="0,0,0,5" />
+                    <TextBox Style="{StaticResource FluentTextBoxStyle}"
+                             Text="{Binding ApiKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                             ToolTip="Wallhaven API 密钥（DPAPI 加密保存）" />
+                </StackPanel>
+
+                <!-- 级别勾选（可全选/半选） -->
+                <StackPanel Margin="0,10,0,0">
+                    <TextBlock Margin="0,0,0,6">
+                        <Run Text="级别 " FontFamily="{StaticResource AppFont}" FontSize="12.5"
+                             FontWeight="SemiBold" Foreground="{DynamicResource App.TextBrush}" />
+                        <Run Text="（勾选，可以全选，不选默认“安全”）" FontFamily="{StaticResource AppFont}"
+                             FontSize="12" Foreground="{DynamicResource App.TextSecondaryBrush}" />
+                    </TextBlock>
+                    <StackPanel>
+                        <CheckBox Content="全选" IsThreeState="True" Style="{StaticResource FluentCheckBoxStyle}"
+                                  IsChecked="{Binding PurityAll, Mode=TwoWay}" Margin="0,0,0,4" />
+                        <StackPanel Orientation="Horizontal" Margin="18,0,0,0">
+                            <CheckBox Content="安全（SFW）" Style="{StaticResource FluentCheckBoxStyle}"
+                                      IsChecked="{Binding PuritySafe, Mode=TwoWay}" Margin="0,0,18,0" />
+                            <CheckBox Content="可疑（Sketchy）" Style="{StaticResource FluentCheckBoxStyle}"
+                                      IsChecked="{Binding PuritySketchy, Mode=TwoWay}" Margin="0,0,18,0" />
+                            <CheckBox Content="危险（NSFW）" Style="{StaticResource FluentCheckBoxStyle}"
+                                      IsChecked="{Binding PurityNsfw, Mode=TwoWay}" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding PurityHint}" Style="{StaticResource RowDescStyle}" Margin="18,4,0,0" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Tag ID -->
+                <StackPanel Margin="0,10,0,0">
+                    <TextBlock Margin="0,0,0,6">
+                        <Run Text="Tag ID " FontFamily="{StaticResource AppFont}" FontSize="12.5"
+                             FontWeight="SemiBold" Foreground="{DynamicResource App.TextBrush}" />
+                        <Run Text="（可添加多个）" FontFamily="{StaticResource AppFont}"
+                             FontSize="12" Foreground="{DynamicResource App.TextSecondaryBrush}" />
+                    </TextBlock>
+                    <ItemsControl x:Name="TagList" ItemsSource="{Binding TagIds}" Margin="0,0,0,6">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="#1A0067C0" BorderBrush="#400067C0" BorderThickness="1"
+                                        CornerRadius="4" Padding="9,3,6,3" Margin="0,0,6,6">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding}" Foreground="{DynamicResource App.AccentBrush}"
+                                                   FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center" />
+                                        <Button Content="✕" Style="{StaticResource SecondaryButtonStyle}"
+                                                Width="22" Height="22" Padding="0" Margin="6,0,0,0"
+                                                Command="{Binding DataContext.RemoveTagCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBox Width="200" Style="{StaticResource FluentTextBoxStyle}"
+                                 Text="{Binding NewTag, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                 ToolTip="输入 Tag ID，如 D3" />
+                        <Button Content="添加" Style="{StaticResource SecondaryButtonStyle}"
+                                Command="{Binding AddTagCommand}" Margin="8,0,0,0" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- 尺寸 -->
+                <Grid Margin="0,10,0,4">
+                    <TextBlock Text="尺寸" Style="{StaticResource RowTitleStyle}" FontSize="12.5" VerticalAlignment="Center" />
+                    <ComboBox x:Name="SizeCombo" HorizontalAlignment="Right" MinWidth="170"
+                              Style="{StaticResource FluentComboBoxStyle}"
+                              ItemsSource="{Binding Sizes, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                              SelectedItem="{Binding AtLeast, Mode=TwoWay}" />
+                </Grid>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

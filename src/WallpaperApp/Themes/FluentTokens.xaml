@@ -1,0 +1,23 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+
+    <!-- Win11 Fluent 设计令牌：圆角、间距、字号 -->
+    <CornerRadius x:Key="CardRadius">12</CornerRadius>
+    <CornerRadius x:Key="ControlRadius">6</CornerRadius>
+    <sys:Double x:Key="ContentPadding">26</sys:Double>
+    <sys:Double x:Key="HeroHeight">240</sys:Double>
+    <sys:Double x:Key="RowHeight">58</sys:Double>
+    <FontFamily x:Key="AppFont">Segoe UI Variable Text, Segoe UI, Microsoft YaHei UI, Microsoft YaHei</FontFamily>
+
+    <!--
+      主题画刷（App.*Brush）由 AppThemeService 在运行时以「主题字典整体替换」的方式
+      动态注入，不在 XAML 中定义：WPF 会冻结资源字典里的画刷，直接改 Color 会抛异常，
+      整体替换字典可让 DynamicResource 重新绑定到全新的画刷。
+    -->
+
+    <Style TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
+        <Setter Property="Foreground" Value="{DynamicResource App.TextBrush}" />
+    </Style>
+</ResourceDictionary>

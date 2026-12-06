@@ -1,0 +1,27 @@
+# ===== 构建产物（含所有子目录）=====
+[Bb]in/
+[Oo]bj/
+publish/
+
+# ===== QA 产物：含 NSFW 壁纸截图与加密配置备份，禁止入库 =====
+qa-artifacts/
+
+# ===== 根目录调试截图（含壁纸内容）=====
+/combobox-dark-desktop.png
+/combobox-dark-window.png
+
+# ===== 运行时数据、日志与配置 =====
+*.log
+config.json
+state.json
+
+# ===== Visual Studio / 编辑器 =====
+*.user
+*.suo
+.vs/
+
+# ===== NuGet 包 =====
+*.nupkg
+
+# ===== macOS =====
+.DS_Store

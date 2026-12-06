@@ -1,0 +1,6 @@
+<UserControl x:Class="WallpaperApp.Views.Controls.ScheduleTimeline"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Height="100" MinWidth="360">
+    <Canvas x:Name="TimelineCanvas" ClipToBounds="True" />
+</UserControl>

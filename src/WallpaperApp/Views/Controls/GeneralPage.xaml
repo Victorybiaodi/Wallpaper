@@ -1,0 +1,84 @@
+<UserControl x:Class="WallpaperApp.Views.Controls.GeneralPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:WallpaperApp.Views.Controls"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d" d:DesignHeight="600" d:DesignWidth="1000">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="26,6,26,28">
+        <StackPanel>
+            <TextBlock Text="常规" FontSize="22" FontWeight="SemiBold" Margin="0,2,0,14" />
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <!-- 主题定制开关 -->
+                    <Grid MinHeight="58">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="主题定制" Style="{StaticResource RowTitleStyle}" />
+                            <TextBlock Text="开启后可分别为浅色、深色主题设置不同的壁纸来源；关闭则共用一个来源"
+                                       Style="{StaticResource RowDescStyle}" Margin="0,3,0,0" />
+                        </StackPanel>
+                        <CheckBox Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right"
+                                  IsChecked="{Binding ThemeCustomization, Mode=TwoWay}" />
+                    </Grid>
+
+                    <!-- 双来源（主题定制开） -->
+                    <StackPanel x:Name="DualSources">
+                        <Border Style="{StaticResource CardStyle}" Background="{DynamicResource App.CardAltBrush}"
+                                Padding="14,10" Margin="0,4,0,8">
+                            <StackPanel>
+                                <TextBlock Margin="0,2,0,2" FontWeight="SemiBold" FontSize="13">
+                                    <Run Text="☀ " /><Run Text="浅色主题壁纸" />
+                                </TextBlock>
+                                <controls:SourceConfigCard DataContext="{Binding Light}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource CardStyle}" Background="{DynamicResource App.CardAltBrush}"
+                                Padding="14,10" Margin="0,0,0,8">
+                            <StackPanel>
+                                <TextBlock Margin="0,2,0,2" FontWeight="SemiBold" FontSize="13">
+                                    <Run Text="🌙 " /><Run Text="深色主题壁纸" />
+                                </TextBlock>
+                                <controls:SourceConfigCard DataContext="{Binding Dark}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- 单一来源（主题定制关） -->
+                    <controls:SourceConfigCard x:Name="SingleSource" Visibility="Collapsed" DataContext="{Binding Single}" />
+
+                    <Rectangle Style="{StaticResource DividerStyle}" />
+
+                    <!-- 壁纸适应效果（主题定制配置块下方） -->
+                    <Grid MinHeight="58">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="壁纸适应效果" Style="{StaticResource RowTitleStyle}" />
+                            <TextBlock Text="选择壁纸在屏幕上的填充方式" Style="{StaticResource RowDescStyle}" Margin="0,3,0,0" />
+                        </StackPanel>
+                        <ComboBox x:Name="FitCombo" HorizontalAlignment="Right" MinWidth="150"
+                                  Style="{StaticResource FluentComboBoxStyle}"
+                                  ItemsSource="{Binding FitModes}"
+                                  SelectedValuePath="Value" DisplayMemberPath="Label"
+                                  SelectedValue="{Binding FitMode, Mode=TwoWay}" />
+                    </Grid>
+
+                    <Rectangle Style="{StaticResource DividerStyle}" />
+
+                    <!-- 保存设置 -->
+                    <Grid MinHeight="58">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="保存设置" Style="{StaticResource RowTitleStyle}" />
+                            <TextBlock Text="将上述改动写入配置文件" Style="{StaticResource RowDescStyle}" Margin="0,3,0,0" />
+                        </StackPanel>
+                        <Button Content="保存" Style="{StaticResource SaveButtonStyle}"
+                                HorizontalAlignment="Right"
+                                IsEnabled="{Binding HasPendingChanges}"
+                                Command="{Binding SaveSettingsCommand}" />
+                    </Grid>
+
+                    <!-- Bug4：原「换一张」行已移除，预览区保留唯一入口 -->
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,286 @@
+classDiagram
+    direction LR
+
+    %% ============ 模型层 ============
+    class AppConfig {
+        +int SchemaVersion
+        +bool ThemeCustomization
+        +SourceConfig LightSource
+        +SourceConfig DarkSource
+        +SourceConfig SingleSource
+        +WallpaperFitMode FitMode
+        +bool Autostart
+        +bool FollowTheme
+        +ThemeMode AppThemeMode
+        +bool SunriseMode
+        +bool ScheduledSwitch
+        +string ScheduledTime
+        +bool SyncLockScreen
+        +int ThemePollSeconds
+        +int RetryCount
+        +int RetryDelaySeconds
+    }
+    class SourceConfig {
+        +SourceKind Kind
+        +string ApiKey
+        +List~string~ Purity
+        +List~string~ TagIds
+        +string AtLeast
+        +string Ratios
+    }
+    class WallpaperState {
+        +AppTheme Theme
+        +SourceKind SourceKind
+        +string TagId
+        +string Url
+        +string SavedPath
+        +int Width
+        +int Height
+        +WallpaperFitMode FitMode
+        +DateTimeOffset ChangedAt
+    }
+    class WallpaperCandidate {
+        +string LocalPath
+        +string SourceUrl
+        +string WallpaperId
+        +string Tag
+        +int Width
+        +int Height
+    }
+    class FetchContext {
+        +string ExcludeUrl
+        +string ExcludeTag
+        +int Attempt
+    }
+    class OperationResult {
+        +bool Success
+        +string ErrorCode
+        +string Message
+        +static Ok() OperationResult
+        +static Fail(string code, string msg) OperationResult
+    }
+    class Enums {
+        <<enumeration>>
+        AppTheme
+        ThemeMode
+        SourceKind
+        PurityLevel
+        WallpaperFitMode
+        TriggerSource
+    }
+
+    AppConfig *-- SourceConfig : 三套来源
+    WallpaperCandidate o-- FetchContext : 由...产生
+
+    %% ============ 数据源 ============
+    class IWallpaperSource {
+        <<interface>>
+        +SourceKind Kind
+        +Task~WallpaperCandidate~ FetchAsync(SourceConfig cfg, FetchContext ctx, CancellationToken ct)
+    }
+    class WallhavenSource {
+        -HttpClient _http
+        -ILogger _log
+        +Task~WallpaperCandidate~ FetchAsync(SourceConfig cfg, FetchContext ctx, CancellationToken ct)
+        -string BuildQuery(SourceConfig cfg, FetchContext ctx)
+        -string PickTag(SourceConfig cfg, string excludeTag)
+        -string MapPurity(List~string~ levels)
+    }
+    class BingSource {
+        -HttpClient _http
+        +Task~WallpaperCandidate~ FetchAsync(SourceConfig cfg, FetchContext ctx, CancellationToken ct)
+    }
+    class WallpaperSourceFactory {
+        +IWallpaperSource Get(SourceKind kind)
+    }
+    IWallpaperSource <|.. WallhavenSource
+    IWallpaperSource <|.. BingSource
+    WallpaperSourceFactory ..> IWallpaperSource : 创建
+    WallhavenSource --> FetchContext : 排除上一张
+    BingSource --> FetchContext : 排除上一张
+
+    %% ============ 服务层 ============
+    class ConfigService {
+        -IAppPaths _paths
+        -ISecretRegistry _secrets
+        +Task~AppConfig~ LoadAsync()
+        +Task SaveAsync(AppConfig cfg)
+        -string Encrypt(string plain)
+        -string Decrypt(string encrypted)
+    }
+    class WallpaperStateStore {
+        +Task~WallpaperState~ LoadAsync()
+        +Task SaveAsync(WallpaperState state)
+    }
+    class ImageFileService {
+        -IAppPaths _paths
+        +Task~string~ DownloadAsync(string url, CancellationToken ct)
+        +Size ReadSize(string path)
+        +Task KeepOnlyCurrentAsync(string keepPath)
+    }
+    class TriggerCoordinator {
+        -DateTime _lastAutoMinute
+        -CancellationTokenSource _cts
+        +Task~OperationResult~ TryRunAsync(TriggerSource source, Delegate action)
+        -bool IsAutoDuplicate(TriggerSource source)
+    }
+    class WallpaperEngine {
+        -ConfigService _config
+        -WallpaperStateStore _state
+        -WallpaperSourceFactory _sources
+        -ImageFileService _images
+        -WallpaperInterop _interop
+        -LockScreenService _lockScreen
+        -TriggerCoordinator _coord
+        +event WallpaperChanged
+        +event WallpaperChangeFailed
+        +Task~OperationResult~ ChangeAsync(TriggerSource source, bool force)
+        -SourceConfig ResolveSourceConfig(AppConfig cfg, AppTheme theme)
+        -Task~OperationResult~ ChangeCoreAsync(TriggerSource source, CancellationToken ct)
+    }
+    class ThemeMonitor {
+        -SystemThemeReader _reader
+        -TriggerCoordinator _coord
+        -WallpaperEngine _engine
+        +Task StartAsync(CancellationToken ct)
+        -AppTheme DetectChange()
+    }
+    class ScheduleMonitor {
+        -ConfigService _config
+        -TriggerCoordinator _coord
+        -WallpaperEngine _engine
+        +Task StartAsync(CancellationToken ct)
+        -TimeOnly GetTargetTime()
+    }
+    class AppThemeService {
+        +void Apply(ThemeMode mode, AppTheme systemTheme)
+    }
+    class LockScreenService {
+        -WinRtLockScreen _winrt
+        -ConfigService _config
+        +Task~OperationResult~ SyncAsync(string imagePath)
+    }
+    class AutostartService {
+        +bool IsEnabled()
+        +void SetEnabled(bool enabled, string exePath)
+    }
+    class SingleInstanceService {
+        +bool TryAcquire()
+        +void NotifyExistingInstance()
+    }
+    class IDispatcherService {
+        <<interface>>
+        +Task InvokeAsync(Action action)
+    }
+    class WpfDispatcherService {
+        +Task InvokeAsync(Action action)
+    }
+    IDispatcherService <|.. WpfDispatcherService
+    WallpaperEngine --> ConfigService : 读取配置
+    WallpaperEngine --> WallpaperStateStore : 读写状态
+    WallpaperEngine --> WallpaperSourceFactory : 选源
+    WallpaperEngine --> ImageFileService : 下载/清理
+    WallpaperEngine --> WallpaperInterop : 设桌面
+    WallpaperEngine --> LockScreenService : 同步锁屏
+    WallpaperEngine --> TriggerCoordinator : 去重
+    WallpaperEngine ..> OperationResult : 返回
+    ThemeMonitor --> TriggerCoordinator : 提交触发
+    ScheduleMonitor --> TriggerCoordinator : 提交触发
+    ThemeMonitor --> SystemThemeReader : 读主题
+    ConfigService --> ISecretRegistry : 登记密钥
+    LockScreenService --> WinRtLockScreen : WinRT 调用
+
+    %% ============ 互操作层 ============
+    class SystemThemeReader {
+        +AppTheme Read()
+        +bool IsLightTheme()
+    }
+    class VirtualDesktopRegistry {
+        +List~string~ ListActiveGuids()
+        +int WriteWallpaper(string path)
+    }
+    class WallpaperInterop {
+        +bool SetWallpaper(string path)
+        +void ApplyFitMode(WallpaperFitMode mode)
+        -List~string~ GetVirtualDesktops()
+    }
+    class WinRtLockScreen {
+        +Task SetImageFileAsync(string path)
+    }
+    class DwmBackdropService {
+        +void ApplyMica(IntPtr hwnd, bool darkMode)
+    }
+    class NativeMethods {
+        <<static>>
+        +SystemParametersInfoW(uint uiAction, uint uiParam, string pvParam, uint fWinIni) bool
+        +DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size) int
+        +RegisterWindowMessage(string name) uint
+        +SendMessageTimeout(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam, uint flags, uint timeout, out IntPtr result) IntPtr
+        +SetForegroundWindow(IntPtr hwnd) bool
+    }
+    WallpaperInterop --> VirtualDesktopRegistry : 全桌面同步
+    WallpaperInterop --> NativeMethods : P-Invoke
+    WinRtLockScreen --> NativeMethods : 无外部进程
+    DwmBackdropService --> NativeMethods : P-Invoke
+    SystemThemeReader --> RegistryKeys : 读取
+
+    %% ============ UI 层 ============
+    class ViewModelBase {
+        <<abstract>>
+        +event PropertyChanged
+    }
+    class MainViewModel {
+        +string Title
+        +WallpaperState CurrentWallpaper
+        +IAsyncRelayCommand ChangeWallpaperCommand
+        +void OnWallpaperChanged(WallpaperState state)
+        +void OnChangeFailed(string msg)
+    }
+    class GeneralViewModel {
+        +bool ThemeCustomization
+        +SourceConfigViewModel Light
+        +SourceConfigViewModel Dark
+        +SourceConfigViewModel Single
+        +WallpaperFitMode FitMode
+        +void Save()
+    }
+    class SettingsViewModel {
+        +bool Autostart
+        +bool FollowTheme
+        +ThemeMode AppThemeMode
+        +bool SunriseMode
+        +bool ScheduledSwitch
+        +TimeOnly ScheduledTime
+        +bool SyncLockScreen
+        +void Save()
+    }
+    class SourceConfigViewModel {
+        +SourceKind Kind
+        +string ApiKey
+        +bool PuritySafe
+        +bool PuritySketchy
+        +bool PurityNsfw
+        +ObservableCollection~string~ TagIds
+        +string NewTag
+        +string AtLeast
+        +void AddTag()
+        +void RemoveTag(string tag)
+        +SourceConfig ToModel()
+    }
+    class MainWindow {
+        +void ShowAndActivate()
+        -IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    }
+    ViewModelBase <|-- MainViewModel
+    ViewModelBase <|-- GeneralViewModel
+    ViewModelBase <|-- SettingsViewModel
+    ViewModelBase <|-- SourceConfigViewModel
+    MainViewModel *-- GeneralViewModel
+    MainViewModel *-- SettingsViewModel
+    GeneralViewModel *-- SourceConfigViewModel : 三份
+    MainWindow --> MainViewModel : DataContext
+    MainViewModel --> IDispatcherService : 回 UI 线程
+    GeneralViewModel --> ConfigService : 保存
+    SettingsViewModel --> ConfigService : 保存
+    SettingsViewModel --> AppThemeService : 外观
+    SettingsViewModel --> AutostartService : 自启

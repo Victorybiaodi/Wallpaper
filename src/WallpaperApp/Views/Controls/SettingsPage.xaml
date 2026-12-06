@@ -1,0 +1,211 @@
+<UserControl x:Class="WallpaperApp.Views.Controls.SettingsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:controls="clr-namespace:WallpaperApp.Views.Controls"
+             mc:Ignorable="d" d:DesignHeight="600" d:DesignWidth="1000">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="26,6,26,28">
+        <StackPanel>
+            <TextBlock Text="设置" FontSize="22" FontWeight="SemiBold" Margin="0,2,0,14" />
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <!-- 开机自启 -->
+                    <Grid MinHeight="58">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="开机自启" Style="{StaticResource RowTitleStyle}" />
+                            <TextBlock Text="开机时静默后台启动 Wallpaper" Style="{StaticResource RowDescStyle}" Margin="0,3,0,0" />
+                        </StackPanel>
+                        <CheckBox Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right"
+                                  IsChecked="{Binding Autostart, Mode=TwoWay}" />
+                    </Grid>
+                    <Rectangle Style="{StaticResource DividerStyle}" />
+
+                    <!-- 跟随主题切换壁纸 -->
+                    <Grid MinHeight="58">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="跟随主题切换壁纸" Style="{StaticResource RowTitleStyle}" />
+                            <TextBlock Text="打开后电脑切换深浅色主题时自动换一张壁纸"
+                                       Style="{StaticResource RowDescStyle}" Margin="0,3,0,0" />
+                        </StackPanel>
+                        <CheckBox Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right"
+                                  IsChecked="{Binding FollowTheme, Mode=TwoWay}" />
+                    </Grid>
+                    <Rectangle Style="{StaticResource DividerStyle}" />
+
+                    <!-- 主题模式 -->
+                    <Grid MinHeight="58">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="主题模式" Style="{StaticResource RowTitleStyle}" />
+                            <TextBlock Text="壁纸软件本身的外观显示（非壁纸）" Style="{StaticResource RowDescStyle}" Margin="0,3,0,0" />
+                        </StackPanel>
+                        <ComboBox HorizontalAlignment="Right" MinWidth="150"
+                                  Style="{StaticResource FluentComboBoxStyle}"
+                                  ItemsSource="{Binding ThemeModes}"
+                                  SelectedValuePath="Value" DisplayMemberPath="Label"
+                                  SelectedValue="{Binding AppThemeMode, Mode=TwoWay}" />
+                    </Grid>
+                    <Rectangle Style="{StaticResource DividerStyle}" />
+
+                    <!-- ============ 定时切换：参照主流深色模式软件 ============ -->
+                    <!-- 模式 -->
+                    <Grid MinHeight="62">
+                        <StackPanel VerticalAlignment="Center" Margin="0,0,180,0">
+                            <TextBlock Text="定时切换" Style="{StaticResource RowTitleStyle}" />
+                            <TextBlock Text="确定何时切换深浅色壁纸" Style="{StaticResource RowDescStyle}" Margin="0,3,0,0" />
+                        </StackPanel>
+                        <ComboBox HorizontalAlignment="Right" MinWidth="150"
+                                  Style="{StaticResource FluentComboBoxStyle}"
+                                  ItemsSource="{Binding ScheduleModes}"
+                                  SelectedValuePath="Value" DisplayMemberPath="Label"
+                                  SelectedValue="{Binding ScheduleUiMode, Mode=TwoWay}" />
+                    </Grid>
+
+                    <!-- 关闭时的信息条（不占独立设置行） -->
+                    <Border Style="{StaticResource InfoBarStyle}"
+                            Visibility="{Binding IsOff, Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="ⓘ" FontSize="13" Margin="0,0,8,0"
+                                       Foreground="{DynamicResource App.TextBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="计划已关闭。" FontSize="12"
+                                       Foreground="{DynamicResource App.TextBrush}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 固定时段：打开/关闭深色模式时间 -->
+                    <StackPanel Visibility="{Binding IsFixedHours, Converter={StaticResource BoolToVisibility}}"
+                                Margin="0,2,0,4">
+                        <Grid MinHeight="46">
+                            <TextBlock Text="打开深色模式" Style="{StaticResource RowTitleStyle}" VerticalAlignment="Center" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <Border Style="{StaticResource TimeFieldStyle}">
+                                    <TextBox Style="{StaticResource TimeTextBoxStyle}"
+                                             Text="{Binding DarkStartHourText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                             MaxLength="2" ToolTip="小时 0-23" />
+                                </Border>
+                                <TextBlock Text=":" Style="{StaticResource RowTitleStyle}" Margin="6,0" VerticalAlignment="Center" />
+                                <Border Style="{StaticResource TimeFieldStyle}">
+                                    <TextBox Style="{StaticResource TimeTextBoxStyle}"
+                                             Text="{Binding DarkStartMinuteText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                             MaxLength="2" ToolTip="分钟 0-59" />
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+                        <Grid MinHeight="46">
+                            <TextBlock Text="关闭深色模式" Style="{StaticResource RowTitleStyle}" VerticalAlignment="Center" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <Border Style="{StaticResource TimeFieldStyle}">
+                                    <TextBox Style="{StaticResource TimeTextBoxStyle}"
+                                             Text="{Binding LightStartHourText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                             MaxLength="2" ToolTip="小时 0-23" />
+                                </Border>
+                                <TextBlock Text=":" Style="{StaticResource RowTitleStyle}" Margin="6,0" VerticalAlignment="Center" />
+                                <Border Style="{StaticResource TimeFieldStyle}">
+                                    <TextBox Style="{StaticResource TimeTextBoxStyle}"
+                                             Text="{Binding LightStartMinuteText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                             MaxLength="2" ToolTip="分钟 0-59" />
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+
+                    <!-- 日出到日落：位置 + 偏移 -->
+                    <StackPanel Visibility="{Binding IsSunriseMode, Converter={StaticResource BoolToVisibility}}"
+                                Margin="0,2,0,4">
+                        <Grid MinHeight="46">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="位置" Style="{StaticResource RowTitleStyle}" />
+                                <TextBlock Text="用于自动计算准确的日出和日落时间"
+                                           Style="{StaticResource RowDescStyle}" Margin="0,3,0,0" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding LocationText}" Style="{StaticResource RowDescStyle}"
+                                           VerticalAlignment="Center" Margin="0,0,12,0" />
+                                <Button Content="设置位置" Style="{StaticResource SecondaryButtonStyle}"
+                                        Command="{Binding ToggleLocationCommand}" />
+                            </StackPanel>
+                        </Grid>
+                        <!-- 展开的经纬度输入 -->
+                        <StackPanel Margin="0,4,0,8" Orientation="Horizontal"
+                                    Visibility="{Binding LocationExpanded, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="纬度" Style="{StaticResource RowDescStyle}" Width="34" VerticalAlignment="Center" />
+                            <TextBox Width="92" MinWidth="0" Style="{StaticResource FluentTextBoxStyle}"
+                                     Text="{Binding LatitudeText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                     ToolTip="范围 -90 ~ 90" />
+                            <TextBlock Text="经度" Style="{StaticResource RowDescStyle}" Width="34" Margin="16,0,0,0" VerticalAlignment="Center" />
+                            <TextBox Width="92" MinWidth="0" Style="{StaticResource FluentTextBoxStyle}"
+                                     Text="{Binding LongitudeText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                     ToolTip="范围 -180 ~ 180" />
+                        </StackPanel>
+                        <Grid MinHeight="46">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="偏移(分钟)" Style="{StaticResource RowTitleStyle}" />
+                                <TextBlock Text="通过提前或推迟启动来调整触发时间"
+                                           Style="{StaticResource RowDescStyle}" Margin="0,3,0,0" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <TextBlock Text="日出" Style="{StaticResource RowDescStyle}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <Border Style="{StaticResource NumberFieldStyle}">
+                                    <TextBox Style="{StaticResource NumberTextBoxStyle}"
+                                             Text="{Binding SunriseOffsetText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                             ToolTip="-240 ~ 240 分钟" />
+                                </Border>
+                                <TextBlock Text="日落" Style="{StaticResource RowDescStyle}" VerticalAlignment="Center" Margin="20,0,8,0" />
+                                <Border Style="{StaticResource NumberFieldStyle}">
+                                    <TextBox Style="{StaticResource NumberTextBoxStyle}"
+                                             Text="{Binding SunsetOffsetText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                             ToolTip="-240 ~ 240 分钟" />
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+
+                    <!-- 按间隔换图 -->
+                    <Grid MinHeight="46" Visibility="{Binding IsIntervalMode, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="每隔" Style="{StaticResource RowTitleStyle}" VerticalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <Border Style="{StaticResource NumberFieldStyle}">
+                                <TextBox Style="{StaticResource NumberTextBoxStyle}"
+                                         Text="{Binding ScheduleIntervalText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                         ToolTip="1 ~ 1440 分钟" />
+                            </Border>
+                            <TextBlock Text="分钟换一张" Style="{StaticResource RowDescStyle}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- 24 小时时间轴（固定时段/日出日落） -->
+                    <Border Style="{StaticResource TimelineHostStyle}"
+                            Visibility="{Binding IsTimelineVisible, Converter={StaticResource BoolToVisibility}}"
+                            Margin="0,8,0,10">
+                        <controls:ScheduleTimeline
+                            DarkStart="{Binding TimelineDarkStart}" LightStart="{Binding TimelineLightStart}"
+                            DarkLabel="{Binding TimelineDarkLabel}" LightLabel="{Binding TimelineLightLabel}"
+                            SunMarkers="{Binding IsSunriseMode}"
+                            BarBrush="{DynamicResource App.AccentBrush}"
+                            TrackBrush="{DynamicResource App.InputBrush}"
+                            TextBrush="{DynamicResource App.TextSecondaryBrush}"
+                            IconBrush="{DynamicResource App.TextBrush}" />
+                    </Border>
+
+                    <Rectangle Style="{StaticResource DividerStyle}" />
+
+                    <!-- 同步锁屏 -->
+                    <Grid MinHeight="58">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="同步锁屏" Style="{StaticResource RowTitleStyle}" />
+                            <TextBlock Text="将当前壁纸同步应用到锁屏界面" Style="{StaticResource RowDescStyle}" Margin="0,3,0,0" />
+                        </StackPanel>
+                        <CheckBox Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right"
+                                  IsChecked="{Binding SyncLockScreen, Mode=TwoWay}" />
+                    </Grid>
+
+                    <Rectangle Style="{StaticResource DividerStyle}" />
+                    <Button Content="保存" Style="{StaticResource SaveButtonStyle}"
+                            HorizontalAlignment="Right" Margin="0,14,0,4"
+                            IsEnabled="{Binding HasPendingChanges}"
+                            Command="{Binding SaveCommand}" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

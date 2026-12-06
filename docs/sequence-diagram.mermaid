@@ -1,0 +1,145 @@
+%% 壁纸工具关键流程时序图（4 段）
+% 1) 换一张
+sequenceDiagram
+    autonumber
+    actor U as 用户
+    participant VM as MainViewModel
+    participant E as WallpaperEngine
+    participant TC as TriggerCoordinator
+    participant C as ConfigService
+    participant SF as WallpaperSourceFactory
+    participant WS as WallhavenSource
+    participant IM as ImageFileService
+    participant WI as WallpaperInterop
+    participant VD as VirtualDesktopRegistry
+    participant LS as LockScreenService
+    participant ST as WallpaperStateStore
+
+    U->>VM: 点击「换一张」
+    VM->>E: ChangeAsync(Manual, force:true)
+    E->>TC: TryRunAsync(Manual, action)
+    TC->>TC: Manual 绕过同分钟去重，取消在途自动换图
+    TC->>E: 执行 ChangeCoreAsync(ct)
+
+    E->>C: LoadAsync() → AppConfig
+    C->>C: DPAPI 解密 apiKey（enc: 前缀）
+    E->>E: ResolveSourceConfig(): 依据 AppTheme 与 ThemeCustomization 选源
+    E->>SF: Get(config.Kind)
+    SF-->>E: IWallpaperSource
+
+    loop 最多 RetryCount 次
+        E->>WS: FetchAsync(config, FetchContext{excludeUrl, excludeTag}, ct)
+        WS->>WS: PickTag() 排除上一张 + purity 掩码 + atleast
+        WS->>WS: GET search API（30s）
+        WS->>WS: GET path 图片（60s），校验 ≥50KB
+        WS-->>E: WallpaperCandidate(localPath, tag, url, size)
+    end
+
+    E->>WI: ApplyFitMode(config.FitMode) + SetWallpaper(path)
+    WI->>VD: WriteWallpaper(path) → 每个活跃虚拟桌面
+    WI->>WI: SPI_SETDESKWALLPAPER 刷新
+    WI-->>E: true
+
+    opt config.SyncLockScreen
+        E->>LS: SyncAsync(path)
+        LS->>LS: WinRT StorageFile + LockScreen.SetImageFileAsync（无进程）
+        LS-->>E: OperationResult
+    end
+
+    E->>IM: KeepOnlyCurrentAsync(path) 删除其它 jpg/png/webp
+    E->>ST: SaveAsync(WallpaperState)
+    E-->>TC: OperationResult.Ok
+    TC-->>E: OperationResult.Ok
+    E-->>VM: event WallpaperChanged(state)
+    VM->>VM: IDispatcherService.InvokeAsync 更新大图/信息
+    VM-->>U: 界面刷新（失败则 InfoBar 提示且保留原壁纸）
+
+% 2) 主题切换自动换图
+sequenceDiagram
+    autonumber
+    participant TM as ThemeMonitor
+    participant SR as SystemThemeReader
+    participant SM as ScheduleMonitor
+    participant TC as TriggerCoordinator
+    participant E as WallpaperEngine
+    participant C as ConfigService
+    participant VM as MainViewModel
+
+    loop 每 ThemePollSeconds（默认 15s）
+        TM->>SR: Read() → (SystemUsesLightTheme, AppsUseLightTheme)
+        SR-->>TM: AppTheme（Light/Dark）
+        alt 主题变化 且 config.FollowTheme
+            TM->>TC: TryRunAsync(Theme, action)
+        end
+    end
+
+    loop 每分钟检查
+        SM->>C: LoadAsync().ScheduledTime
+        alt 当前 HH:mm == ScheduledTime 且 SunriseMode && ScheduledSwitch
+            SM->>TC: TryRunAsync(Schedule, action)
+        end
+    end
+
+    TC->>TC: 同一自然分钟仅放行一次自动触发；后到者丢弃
+    TC->>E: ChangeCoreAsync(ct)
+    E-->>VM: WallpaperChanged(state)（主题定制关时仍换图，来源不变）
+
+% 3) 锁屏同步
+sequenceDiagram
+    autonumber
+    participant E as WallpaperEngine
+    participant LS as LockScreenService
+    participant C as ConfigService
+    participant WR as WinRtLockScreen
+    participant SF as Windows.Storage.StorageFile
+    participant LK as Windows.System.UserProfile.LockScreen
+
+    E->>C: LoadAsync().SyncLockScreen
+    alt 关闭
+        C-->>E: false → 跳过
+    else 开启
+        E->>LS: SyncAsync(imagePath)
+        LS->>WR: SetImageFileAsync(imagePath)
+        WR->>SF: GetFileFromPathAsync(path) → IStorageFile
+        SF-->>WR: file
+        WR->>LK: SetImageFileAsync(file) （await，进程内 WinRT 投影）
+        LK-->>WR: IAsyncAction 完成
+        WR-->>LS: Task 完成
+        LS-->>E: OperationResult.Ok / Fail(记录日志，不影响桌面换图)
+    end
+    Note over WR,LK: 全程不启动 powershell.exe / python.exe，OutputType=WinExe 无控制台窗口
+
+% 4) 配置保存/恢复
+sequenceDiagram
+    autonumber
+    actor U as 用户
+    participant SV as SettingsViewModel / GeneralViewModel
+    participant C as ConfigService
+    participant SR as SecretRegistry
+    participant DP as ProtectedData(DPAPI)
+    participant FS as config.json
+    participant LG as Serilog + RedactionEnricher
+
+    rect rgb(235,245,255)
+    Note over U,FS: 保存
+    U->>SV: 修改开关/密钥/Tag/时间 → 点击保存（或属性变更自动保存）
+    SV->>SV: SourceConfigViewModel.ToModel()
+    SV->>C: SaveAsync(AppConfig)
+    C->>DP: Protect(UTF8(apiKey), entropy, CurrentUser)
+    DP-->>C: ciphertext
+    C->>SR: Register(apiKey) 供日志脱敏
+    C->>FS: 写入 apiKey = "enc:" + Base64(ciphertext)
+    C->>LG: Log.Information("配置已保存 {ThemeCustomization} ...") 不含密钥
+    end
+
+    rect rgb(240,255,240)
+    Note over U,LG: 恢复（下次启动）
+    U->>C: LoadAsync()
+    C->>FS: 读取 config.json（schemaVersion 校验）
+    FS-->>C: JSON（apiKey 为 enc:...）
+    C->>DP: Unprotect(Base64(ciphertext), entropy, CurrentUser)
+    DP-->>C: plaintext apiKey
+    C->>SR: Register(apiKey)
+    C-->>SV: AppConfig → 绑定各 ViewModel
+    LG->>LG: RedactionEnricher 将已登记密钥替换为 ***REDACTED***
+    end
